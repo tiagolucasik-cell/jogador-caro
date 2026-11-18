@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 160" width="520" height="160">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&amp;family=Barlow+Condensed:wght@600&amp;display=swap');
+    .d{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:900}
+    .l{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600}
+  </style>
+  <g transform="translate(10,10)">
+    <path d="M60 2 L114 16 V62 C114 99 91 124 60 138 C29 124 6 99 6 62 V16 Z" fill="#0B0B0C"/>
+    <path d="M60 11 L105 23 V62 C105 94 86 115 60 128 C34 115 15 94 15 62 V23 Z" fill="none" stroke="#C9A24A" stroke-width="2.5"/>
+    <path d="M42 47 L39 30 L50 38 L60 25 L70 38 L81 30 L78 47 Z" fill="#C9A24A"/>
+    <rect x="41" y="50" width="38" height="3.5" fill="#C9A24A"/>
+    <text x="60" y="95" text-anchor="middle" class="d" font-size="40" fill="#C9A24A">JC</text>
+    <rect x="28" y="104" width="64" height="1.5" fill="#C9A24A" opacity=".7"/>
+    <text x="60" y="117" text-anchor="middle" class="l" font-size="9.5" letter-spacing="2.5" fill="#FFFFFF">BARBEARIA</text>
+  </g>
+  <text x="150" y="88" class="d" font-size="64" letter-spacing="1" fill="#0B0B0C">JOGADOR CARO</text>
+  <rect x="152" y="102" width="40" height="3" fill="#C9A24A"/>
+  <text x="202" y="107" class="l" font-size="17" letter-spacing="6" fill="#8F6F27">BARBEARIA PREMIUM</text>
+</svg>
