@@ -118,6 +118,33 @@ function accHeader(){
   l.title=ACC.user?'Minha conta':'Entrar na sua conta';
 }
 function accMode(on){document.body.classList.toggle('acct',on);$('#minha-conta').hidden=!on;if(on){accRender();window.scrollTo(0,0)}}
+// Lembra o último e-mail usado neste aparelho e corrige erros comuns de digitação
+const LAST_EMAIL='jc-ultimo-email';
+const lastEmail=()=>{try{return localStorage.getItem(LAST_EMAIL)||''}catch(e){return''}};
+const MAIL_DOM=['gmail.com','hotmail.com','outlook.com','yahoo.com.br','yahoo.com','icloud.com','live.com','uol.com.br','bol.com.br','terra.com.br'];
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function emailFix(em){
+  const m=String(em||'').trim().toLowerCase().match(/^([^\s@]+)@([^\s@]+)$/);if(!m)return null;
+  let dom=m[2].replace(/\.con$/,'.com').replace(/\.co$/,'.com').replace(/\.com\.br\.?$/,'.com.br');
+  if(MAIL_DOM.includes(dom))return dom===m[2]?null:`${m[1]}@${dom}`;
+  let best=null,bd=3;for(const d of MAIL_DOM){const x=lev(dom,d);if(x<bd){bd=x;best=d}}
+  return best&&bd<=2?`${m[1]}@${best}`:null;
+}
+function mailApp(em){
+  const d=String(em||'').split('@')[1]||'';
+  if(/gmail/.test(d))return['Abrir o Gmail','https://mail.google.com/mail/u/0/#search/Jogador+Caro'];
+  if(/hotmail|outlook|live|msn/.test(d))return['Abrir o Outlook','https://outlook.live.com/mail/'];
+  if(/yahoo/.test(d))return['Abrir o Yahoo Mail','https://mail.yahoo.com/'];
+  if(/icloud|me\.com|mac\.com/.test(d))return['Abrir o iCloud Mail','https://www.icloud.com/mail'];
+  if(/uol/.test(d))return['Abrir o UOL Mail','https://email.uol.com.br/'];
+  return null;
+}
+let accTick=null;
+function accCoolTick(){
+  clearInterval(accTick);
+  accTick=setInterval(()=>{const b=$('[data-act="acc-resend"]');if(!b||ACC.step!=='code'){clearInterval(accTick);return}
+    const left=Math.max(0,Math.ceil((ACC.cool-Date.now())/1000));b.disabled=!!left;b.textContent=left?`Reenviar em ${left}s`:'Reenviar código';if(!left)clearInterval(accTick)},1000);
+}
 async function accSend(){
   const em=$('#acc-email').value.trim().toLowerCase();
   if(!isEmail(em)){ACC.err='Informe um e-mail válido.';return accRender()}
@@ -125,7 +152,7 @@ async function accSend(){
   const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:siteBase()+'#minha-conta'}});
   ACC.busy=false;
   if(error){ACC.err=/rate|seconds|security purposes/i.test(error.message)?'Aguarde um minuto antes de pedir outro código.':/signups? not allowed|disabled/i.test(error.message)?'O cadastro de clientes ainda não foi liberado pela barbearia.':'Não foi possível enviar o código. Confira o e-mail e tente de novo.';return accRender()}
-  ACC.email=em;ACC.step='code';ACC.cool=Date.now()+60000;accRender();setTimeout(()=>$('#acc-code')?.focus(),50);
+  ACC.email=em;ACC.step='code';ACC.cool=Date.now()+60000;accRender();accCoolTick();setTimeout(()=>$('#acc-code')?.focus(),50);
 }
 async function accVerify(){
   const code=digits($('#acc-code').value);
@@ -136,6 +163,7 @@ async function accVerify(){
   ACC.user=data?.user||data?.session?.user||(await sb.auth.getSession()).data.session?.user;
   // O login do site é só para clientes. A equipe entra pelo endereço do painel (admin.html).
   if(await accRole()){await sb.auth.signOut();ACC.user=null;ACC.admin=false;ACC.busy=false;ACC.step='email';ACC.err='Este e-mail é da equipe da barbearia. Para entrar no painel, use o endereço do painel (admin.html).';accHeader();return accRender()}
+  try{localStorage.setItem(LAST_EMAIL,ACC.email)}catch(e){}
   await accLoad();ACC.busy=false;ACC.step='email';ACC.tab=ACC.data?.account?.name&&ACC.data?.account?.phone?'horarios':'dados';
   accHeader();accRender();$('#minha-conta').scrollIntoView({block:'start'});toast(`Bem-vindo, ${accFirst()}!`);renderClub();
   if(ACC.pendingPlan)clubJoin(ACC.pendingPlan);
@@ -151,6 +179,9 @@ function accRender(){
   if(!ACC.ready){R.innerHTML='<p class="loading">Carregando</p>';return}
   if(!READY){R.innerHTML='<div class="empty-note">A área do cliente será liberada assim que a barbearia concluir a configuração.</div>';return}
   if(!ACC.user){R.innerHTML=accLoginHTML();onSubmit('#acc-f1',accSend);onSubmit('#acc-f2',accVerify);
+    const ei=$('#acc-email'),sg=$('#acc-sugg');
+    if(ei&&sg){const upd=()=>{const f=emailFix(ei.value);sg.hidden=!f;if(f)sg.innerHTML=`Você quis dizer <button type="button" class="lnk" data-act="acc-fix" data-e="${esc(f)}">${esc(f)}</button>?`};ei.addEventListener('input',upd);ei.addEventListener('blur',upd);upd()}
+    if(ACC.step==='code')accCoolTick();
     const c=$('#acc-code');if(c)c.oninput=()=>{c.value=digits(c.value).slice(0,6);if(c.value.length===6&&!ACC.busy)$('#acc-f2').requestSubmit()};return}
   if(ACC.missing)return R.innerHTML=`<div class="acc-card"><h3>Área do cliente em preparação</h3><p style="color:var(--muted)">A barbearia ainda está terminando de configurar as contas de clientes. Enquanto isso, consulte seus horários em <a href="#meus-horarios" data-act="acc-guest">Meus horários</a>.</p><button class="btn btn-ghost btn-sm" data-act="acc-logout">Sair</button></div>`;
   R.innerHTML=accAreaHTML();accBind();
@@ -163,13 +194,14 @@ function accLoginHTML(){
       <ul class="acc-perks">${perks.map(([t,d])=>`<li><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><b>${t}</b>${d}</span></li>`).join('')}</ul></div>
     <div class="acc-card">
       ${ACC.step==='email'?`<h3>Entrar ou criar conta</h3><p class="sub">Sem senha: enviamos um código de 6 números para o seu e-mail.</p>
-        <form id="acc-f1" class="stack" novalidate><div class="fld"><label for="acc-email">E-mail</label><input class="inp" id="acc-email" type="email" autocomplete="email" value="${esc(ACC.email||bk.email||'')}" placeholder="voce@email.com"></div>
+        <form id="acc-f1" class="stack" novalidate><div class="fld"><label for="acc-email">E-mail</label><input class="inp" id="acc-email" type="email" autocomplete="email" value="${esc(ACC.email||bk.email||lastEmail()||'')}" placeholder="voce@email.com" autocapitalize="off" spellcheck="false"><p class="acc-sugg" id="acc-sugg" hidden></p></div>
         <div class="err-msg">${esc(ACC.err)}</div><button class="btn btn-gold" type="submit" ${ACC.busy?'disabled':''}>${ACC.busy?'Enviando…':'Receber código'}</button></form>
         <p class="acc-alt">Use o mesmo e-mail dos seus agendamentos para ver o histórico.</p>`
       :`<h3>Digite o código</h3><p class="sub">Enviamos para <b>${esc(ACC.email)}</b>. Confira também a caixa de spam.</p>
         <form id="acc-f2" class="stack" novalidate><div class="fld"><label for="acc-code">Código de 6 números</label><input class="inp acc-code" id="acc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
         ${DEMO?'<p class="demo-tip">Demonstração: o código é <b>123456</b>. Para ver um histórico de exemplo, entre com <b>lucas.silva@email.com</b>.</p>':''}
         <div class="err-msg">${esc(ACC.err)}</div><button class="btn btn-gold" type="submit" ${ACC.busy?'disabled':''}>${ACC.busy?'Entrando…':'Entrar'}</button></form>
+        ${(()=>{const m=mailApp(ACC.email);return m&&!DEMO?`<a class="btn btn-line acc-mail" href="${m[1]}" target="_blank" rel="noopener">${m[0]}</a>`:''})()}
         <div class="acc-alt" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="lnk" data-act="acc-back">Trocar e-mail</button><button type="button" class="lnk" data-act="acc-resend" ${left?'disabled':''}>${left?`Reenviar em ${left}s`:'Reenviar código'}</button></div>`}
       <p class="acc-alt" style="border-top:1px solid var(--line);padding-top:14px;margin-top:18px">Prefere sem cadastro? <a href="#meus-horarios" data-act="acc-guest">Consulte pelo celular e e-mail</a>.</p>
     </div></div>`;
@@ -247,7 +279,7 @@ function accRepeat(id){
 async function accResend(){
   if(Date.now()<ACC.cool)return;ACC.busy=true;accRender();
   const{error}=await sb.auth.signInWithOtp({email:ACC.email,options:{shouldCreateUser:true,emailRedirectTo:siteBase()+'#minha-conta'}});
-  ACC.busy=false;ACC.err=error?'Aguarde um minuto antes de pedir outro código.':'';if(!error){ACC.cool=Date.now()+60000;toast('Código reenviado')}accRender();
+  ACC.busy=false;ACC.err=error?'Aguarde um minuto antes de pedir outro código.':'';if(!error){ACC.cool=Date.now()+60000;toast('Código reenviado')}accRender();accCoolTick();
 }
 
 /* ================= Clube de assinaturas ================= */
@@ -603,7 +635,22 @@ if($('#year'))$('#year').textContent=new Date().getFullYear();
 const STEPS=['Serviço','Profissional','Data e horário','Seus dados','Pagamento'];
 let bk=freshBk(),mp=null,brickCtl=null,pollT=null,busyLoading=false,submitting=false;
 function SOLO(){return BARBERS.length===1}
-function freshBk(){const a=(typeof ACC!=='undefined'&&ACC&&ACC.data&&ACC.data.account)||{};return{step:1,serviceId:null,barberId:'any',date:null,time:null,name:a.name||'',phone:a.phone?maskPhone(a.phone):'',email:(typeof ACC!=='undefined'&&ACC&&ACC.user&&ACC.user.email)||'',notes:'',payment:'pix',result:null}}
+// "Lembrar meus dados neste aparelho": nome, celular e e-mail do último agendamento
+const MY_DATA='jc-meus-dados';
+function myData(){try{return JSON.parse(localStorage.getItem(MY_DATA)||'null')||{}}catch(e){return{}}}
+function freshBk(){const a=(typeof ACC!=='undefined'&&ACC&&ACC.data&&ACC.data.account)||{},m=myData();return{step:1,serviceId:null,barberId:'any',date:null,time:null,name:a.name||m.name||'',phone:a.phone?maskPhone(a.phone):m.phone?maskPhone(m.phone):'',email:(typeof ACC!=='undefined'&&ACC&&ACC.user&&ACC.user.email)||m.email||'',notes:'',payment:'pix',result:null,remember:true}}
+// Procura, a partir de um dia, o primeiro dia com horário livre (até 30 dias)
+let nextFreeBusy=false;
+async function jumpNextFree(from,silent){
+  if(nextFreeBusy)return;nextFreeBusy=true;
+  const svc=svcById(bk.serviceId);
+  try{
+    for(let i=1;i<=30;i++){const ds=ymd(addDays(parseYmd(from),i));if(!hoursOf(ds))continue;if(ds>ymd(addDays(new Date(),+RULES().max_days_ahead||60)))break;
+      await loadBusy(ds);if(slots(ds,bk.barberId,svc.duration).some(x=>x.ok)){bk.date=ds;bk.time=null;bk.autoDate=false;return}}
+    if(!silent)toast('Não há horários livres nos próximos dias. Fale com a barbearia.');
+  }catch(e){if(!silent)toast('Não foi possível carregar os horários.')}
+  finally{nextFreeBusy=false;bk.autoDate=false;if(bk.step===3&&!bk.result)renderWizard()}
+}
 function firstOpenDate(){for(let i=0;i<14;i++){const ds=ymd(addDays(new Date(),i));if(hoursOf(ds))return ds}return ymd(new Date())}
 function unmountBrick(){if(brickCtl){try{brickCtl.unmount()}catch(e){}brickCtl=null}}
 function stopPoll(){clearInterval(pollT);pollT=null}
@@ -626,14 +673,16 @@ function renderWizard(){
       ${BARBERS.map(b=>`<button class="opt ${bk.barberId===b.id?'sel':''}" data-act="pick-barber" data-id="${b.id}" style="flex-direction:row;align-items:center;gap:14px"><span class="avatar">${esc(initials(b.name))}</span><span style="min-width:0"><span class="t" style="display:block">${esc(b.name)}</span><span class="s">${esc(b.role)}</span></span></button>`).join('')}</div>`;
     canNext=true;
   }else if(bk.step===3){
-    if(!bk.date)bk.date=firstOpenDate();
+    if(!bk.date){bk.date=firstOpenDate();bk.autoDate=true}
     const days=[...Array(Math.max(1,Math.min(+RULES().max_days_ahead,30)))].map((_,i)=>addDays(new Date(),i));
     let slotHTML;
-    if(!hoursOf(bk.date))slotHTML='<div class="empty-note">Fechado neste dia. Escolha outra data.</div>';
+    if(!hoursOf(bk.date))slotHTML=`<div class="empty-note">Fechado neste dia.<div style="margin-top:12px"><button type="button" class="btn btn-line btn-sm" data-act="wz-next-free">Ver o próximo dia com vaga</button></div></div>`;
     else if(!BUSY[bk.date]){slotHTML='<p class="loading">Carregando horários</p>';if(!busyLoading){busyLoading=true;loadBusy(bk.date).catch(()=>toast('Não foi possível carregar os horários.')).finally(()=>{busyLoading=false;if(bk.step===3&&!bk.result)renderWizard()})}}
     else{
       const ss=slots(bk.date,bk.barberId,svc.duration);
-      slotHTML=ss.some(x=>x.ok)?[['Manhã',0,720],['Tarde',720,1080],['Noite',1080,1440]].map(([l,a,b])=>{const g=ss.filter(x=>x.t>=a&&x.t<b);return g.length?`<div class="slot-group"><div class="lbl">${l}</div><div class="slots">${g.map(x=>`<button class="slot ${bk.time===fromMin(x.t)?'sel':''}" data-act="pick-time" data-t="${fromMin(x.t)}" ${x.ok?'':'disabled'}>${fromMin(x.t)}</button>`).join('')}</div></div>`:''}).join(''):'<div class="empty-note">Sem horários livres neste dia. Tente outra data ou outro barbeiro.</div>';
+      // Entrou no passo e o primeiro dia já não tem vaga (ex.: fim do dia): pula sozinho para o próximo dia livre
+      if(bk.autoDate&&!ss.some(x=>x.ok)){slotHTML='<p class="loading">Procurando o próximo dia com vaga</p>';setTimeout(()=>jumpNextFree(bk.date,true),0)}
+      else slotHTML=ss.some(x=>x.ok)?[['Manhã',0,720],['Tarde',720,1080],['Noite',1080,1440]].map(([l,a,b])=>{const g=ss.filter(x=>x.t>=a&&x.t<b);return g.length?`<div class="slot-group"><div class="lbl">${l}</div><div class="slots">${g.map(x=>`<button class="slot ${bk.time===fromMin(x.t)?'sel':''}" data-act="pick-time" data-t="${fromMin(x.t)}" ${x.ok?'':'disabled'}>${fromMin(x.t)}</button>`).join('')}</div></div>`:''}).join(''):`<div class="empty-note">Sem horários livres neste dia.<div style="margin-top:12px"><button type="button" class="btn btn-line btn-sm" data-act="wz-next-free">Ver o próximo dia com vaga</button></div></div>`;
     }
     body=`<h3>Quando?</h3><p class="hint">${esc(svc.name)} · ${svc.duration} min${bk.barberId!=='any'?' · com '+esc(barberById(bk.barberId)?.name||''):''}</p>
       <div class="dates">${days.map(d=>{const ds=ymd(d);return `<button class="date ${bk.date===ds?'sel':''}" data-act="pick-date" data-d="${ds}" ${hoursOf(ds)?'':'disabled'}><div class="wd">${i0(ds)}</div><div class="dd num">${pad(d.getDate())}</div><div class="mm">${MS[d.getMonth()]}</div></button>`}).join('')}</div>${slotHTML}`;
@@ -647,6 +696,7 @@ function renderWizard(){
           <div class="fld"><label for="f-email">E-mail</label><input class="inp" id="f-email" type="email" value="${esc(bk.email)}" autocomplete="email" placeholder="voce@email.com"></div>
         </div>
         <div class="fld"><label for="f-notes">Observações (opcional)</label><textarea class="inp" id="f-notes" rows="3" placeholder="Ex.: quero manter o comprimento em cima">${esc(bk.notes)}</textarea></div>
+        ${typeof ACC!=='undefined'&&ACC.user?'':`<label class="remember"><input type="checkbox" id="f-remember" ${bk.remember!==false?'checked':''}><span>Lembrar meus dados neste aparelho <small>Na próxima vez, nome, celular e e-mail já vêm preenchidos. Desmarque em computador compartilhado.</small></span></label>`}
         <div class="err-msg" id="f-err"></div>
       </div>`;
     canNext=true;
@@ -681,6 +731,7 @@ function bindStep(){
   if(p)p.oninput=()=>{p.value=maskPhone(p.value);bk.phone=p.value};
   if(em)em.oninput=()=>bk.email=em.value;
   if(o)o.oninput=()=>bk.notes=o.value;
+  const rm=$('#f-remember');if(rm)rm.onchange=()=>{bk.remember=rm.checked;if(!rm.checked)try{localStorage.removeItem(MY_DATA)}catch(e){}};
 }
 function setErr(m){const e=$('#f-err');if(e)e.textContent=m||''}
 function validateStep(){
@@ -756,6 +807,7 @@ async function mountBrick(){
   }catch(e){console.error(e);const c=$('#card-brick');if(c)c.innerHTML='<div class="empty-note">Não foi possível carregar o pagamento com cartão. Use o Pix ou recarregue a página.</div>'}
 }
 function done(data){
+  try{if(bk.remember!==false&&!(typeof ACC!=='undefined'&&ACC.user))localStorage.setItem(MY_DATA,JSON.stringify({name:bk.name.trim(),phone:digits(bk.phone),email:bk.email.trim()}))}catch(e){}
   bk.result=data;bk.date=dOf(data.starts_at);bk.time=tOf(data.starts_at);delete BUSY[bk.date];
   renderWizard();$('#agendar').scrollIntoView({block:'start'});
   if(data.payment==='pix'&&data.pay_status==='aguardando')startPoll();
@@ -2689,6 +2741,8 @@ function whatsappHTML(){
     <form class="card stack" id="bot-form"><div class="card-h" style="margin:0"><h3>Configuração</h3></div>
       <label style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span><b>Atendimento automático</b><br><small style="color:var(--muted)">O robô responde sozinho às mensagens recebidas.</small></span><input type="checkbox" id="bt-on" ${c.enabled?'checked':''} style="width:20px;height:20px"></label>
       <label style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span><b>Usar IA (opcional)</b><br><small style="color:var(--muted)">Entende frases livres como “tem vaga sábado de manhã pra degradê?”. Sem IA, funciona com menu numerado e palavras-chave. Requer a chave ANTHROPIC_API_KEY no Supabase.</small></span><input type="checkbox" id="bt-ai" ${c.ai_enabled?'checked':''} style="width:20px;height:20px"></label>
+      ${'site_ai' in c?`<label style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span><b>Usar IA no chat do site</b><br><small style="color:var(--muted)">O assistente do site já responde preços, horários livres, endereço, clube e loja sem IA. Com esta opção, ele responde também as perguntas fora do roteiro. Mesma chave ANTHROPIC_API_KEY.</small></span><input type="checkbox" id="bt-site-ai" ${c.site_ai?'checked':''} style="width:20px;height:20px"></label>
+      <div class="fld"><label for="bt-site-max">Limite de perguntas por dia para a IA do site</label><input class="inp" type="number" id="bt-site-max" min="0" max="5000" step="10" value="${+c.site_ai_daily||200}"></div>`:`<p class="hint-s" style="color:var(--muted);font-size:13px">Para ligar a IA no chat do site, rode o arquivo <b>supabase/chat-site.sql</b> no Supabase.</p>`}
       <div class="fld"><label for="bt-greet">Mensagem de boas-vindas (opcional)</label><textarea class="inp" id="bt-greet" rows="2" placeholder="Ex.: Atendemos de segunda a sábado.">${esc(c.greeting||'')}</textarea></div>
       <div class="fld"><label for="bt-hrs">Avisar o responsável se o cliente não confirmar presença até</label><select class="inp" id="bt-hrs">${[1,2,3,4,6,8,12].map(h=>`<option value="${h}" ${+c.confirm_hours===h?'selected':''}>${h} hora${h>1?'s':''} antes</option>`).join('')}</select></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn btn-dark" type="submit">Salvar</button></div>
@@ -2711,6 +2765,7 @@ function bindWhatsapp(){
   onSubmit('#chat-form',async()=>{const t=$('#chat-txt').value.trim();if(t)await simSend(t)});
   onSubmit('#bot-form',async()=>{
     const row={id:1,enabled:$('#bt-on').checked,ai_enabled:$('#bt-ai').checked,greeting:$('#bt-greet').value.trim().slice(0,300),confirm_hours:+$('#bt-hrs').value};
+    if($('#bt-site-ai')){row.site_ai=$('#bt-site-ai').checked;row.site_ai_daily=Math.max(0,Math.min(5000,Math.round(+$('#bt-site-max').value||0)))}
     const{error}=await sb.from('bot_settings').upsert(row);if(error)return toast('Não foi possível salvar: '+error.message);
     ADM.bot=row;toast(row.enabled?'Atendimento automático ligado':'Atendimento automático desligado');
   });
@@ -2824,8 +2879,9 @@ document.addEventListener('click',e=>{
     case'book-barber':stopPoll();bk=freshBk();bk.barberId=id;renderWizard();scrollToBook();break;
     case'pick-service':bk.serviceId=id;bk.time=null;renderWizard();break;
     case'pick-barber':bk.barberId=id;bk.time=null;renderWizard();break;
-    case'pick-date':bk.date=el.dataset.d;bk.time=null;renderWizard();break;
-    case'pick-time':bk.time=el.dataset.t;renderWizard();break;
+    case'pick-date':bk.date=el.dataset.d;bk.time=null;bk.autoDate=false;renderWizard();break;
+    case'pick-time':{bk.time=el.dataset.t;renderWizard();const f=$('#wz .wz-foot');if(f&&matchMedia('(max-width:980px)').matches){const r=f.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)f.scrollIntoView({block:'center',behavior:MOTION?'smooth':'auto'})}break}
+    case'wz-next-free':jumpNextFree(bk.date,false);break;
     case'pick-pay':bk.payPicked=true;if(bk.payment!==el.dataset.p){bk.payment=el.dataset.p;renderWizard()}break;
     case'wz-back':if(bk.step>1){bk.step--;if(bk.step===2&&SOLO())bk.step=1;if(bk.step===3)delete BUSY[bk.date];renderWizard()}break;
     case'wz-next':if(!validateStep())break;if(bk.step<5){bk.step++;if(bk.step===3&&bk.date)delete BUSY[bk.date];renderWizard()}else if(bk.payment==='plano'&&!submitting)submitPlan();else if(bk.payment==='pix'&&!submitting)submitPix();break;
@@ -2878,6 +2934,7 @@ document.addEventListener('click',e=>{
     case'club-cancel':clubCancel();break;
     case'acc-back':ACC.step='email';ACC.err='';accRender();break;
     case'acc-resend':accResend();break;
+    case'acc-fix':{const i=$('#acc-email');if(i){i.value=el.dataset.e;i.dispatchEvent(new Event('input'));i.focus()}break}
     case'acc-logout':accLogout();break;
     case'acc-book':location.hash='agendar';break;
     case'acc-shop':location.hash='produtos';break;

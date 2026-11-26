@@ -47,7 +47,15 @@ Sistema com servidor, usando Supabase (banco e funções) e Mercado Pago (pagame
 - **Financeiro**: despesas fixas e variáveis, contas a pagar com vencimento e alerta de vencidas, lançamentos parcelados e mensais com reajuste das próximas parcelas, comissões e relatório por período (impressão/PDF e CSV).
 - **Atendimento automático no WhatsApp** (`supabase/functions/whatsapp-bot`): funciona sem IA (menu e palavras-chave) ou com IA opcional (Claude) para frases livres. O robô responde, sugere horários livres, agenda, cancela e pede confirmação de presença no lembrete. Avisa o responsável sobre agendamentos, cancelamentos, pedidos de atendente e clientes que não confirmaram.
 - **Avisos automáticos**: a cada agendamento pago, o barbeiro recebe por WhatsApp e e-mail, o cliente recebe a confirmação e, até 24h antes, um lembrete (`supabase/functions/_shared/notify.ts` e `send-reminders`).
-- **Pendente**: criar o projeto no Supabase, rodar os 10 arquivos SQL e ajustar o login por código no Supabase (passo 2 do LEIA-ME), preencher `site/config.js` (incluindo `SITE_URL`), cadastrar os segredos (Mercado Pago, Resend e WhatsApp), configurar o webhook do WhatsApp, trocar os valores de exemplo pelos reais e as fotos de exemplo pelas dos cortes do Alex. O passo a passo está no LEIA-ME.md.
+- **Assistente (chat)** (`site/chat.js`, desde 26/11/2026): no site, o botão **Dúvidas?** responde preços, horários livres, endereço, funcionamento, pagamento, clube, loja, fila e conta, e abre o agendamento já preenchido com o horário escolhido. Funciona sem IA; a IA opcional (`supabase/chat-site.sql` + função `site-chat`) responde o que estiver fora do roteiro, com limite de perguntas por dia. No painel, o botão **Ajuda** explica cada função, abre a aba certa e mostra o resumo do dia.
+- **Entrar e Agendar** (melhorias de 26/11/2026):
+  - O site lembra o último e-mail e avisa erros de digitação ("gmal.com").
+  - O tempo para reenviar o código conta ao vivo.
+  - Um botão abre o Gmail ou o Outlook do cliente.
+  - O agendamento já começa no primeiro dia com vaga e tem o botão "Ver o próximo dia com vaga".
+  - No celular, depois de escolher o horário, a tela rola até o botão Continuar.
+  - Opção "Lembrar meus dados neste aparelho".
+- **Pendente**: criar o projeto no Supabase, rodar os 11 arquivos SQL e ajustar o login por código no Supabase (passo 2 do LEIA-ME), preencher `site/config.js` (incluindo `SITE_URL`), cadastrar os segredos (Mercado Pago, Resend e WhatsApp), configurar o webhook do WhatsApp, trocar os valores de exemplo pelos reais e as fotos de exemplo pelas dos cortes do Alex. O passo a passo está no LEIA-ME.md.
 
 ### 2. `jogador-caro` (site institucional em React + Vite)
 - Página de apresentação: início, serviços, galeria, depoimentos e equipe.

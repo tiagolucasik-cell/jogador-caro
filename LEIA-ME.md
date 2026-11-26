@@ -10,6 +10,7 @@ Este guia leva o sistema do modo demonstração até o site real, recebendo agen
 | `site/admin.html` | O painel da equipe, num endereço separado do site |
 | `site/app.js` e `site/app.css` | A lógica e o visual compartilhados pelas duas páginas |
 | `site/config.js` | As chaves públicas do Supabase e do Mercado Pago (passo 3) |
+| `site/chat.js` | O assistente (chat) do site e a ajuda do painel |
 | `site/demo-backend.js` | Simulador usado só no modo demonstração (`?demo`) |
 | `supabase/schema.sql` | Banco principal: serviços, equipe, agendamentos |
 | `supabase/gestao.sql` | Caixa, clientes, estoque, despesas, comissões e bloqueios |
@@ -20,6 +21,7 @@ Este guia leva o sistema do modo demonstração até o site real, recebendo agen
 | `supabase/seguranca.sql` | Login do administrador: exige o código do aplicativo quando a verificação em duas etapas está ativada |
 | `supabase/loja.sql` | Loja do site: géis, pomadas e demais produtos com sacola, pedido para retirar e reserva de estoque |
 | `supabase/clube.sql` | Clube de assinaturas: planos mensais, assinantes, uso do plano, inadimplência e renovação automática |
+| `supabase/chat-site.sql` | Assistente do site: liga a IA opcional do chat e o limite de perguntas por dia |
 | `supabase/functions/` | Funções do servidor: reserva, pagamento, estorno, avisos, lembretes, atendimento por WhatsApp e chamada da fila |
 
 ## Ver funcionando sem configurar nada
@@ -59,7 +61,8 @@ No Supabase, abra **SQL Editor** e rode os arquivos **nesta ordem**. Para cada u
 7. `supabase/clientes.sql`
 8. `supabase/seguranca.sql`
 9. `supabase/clube.sql`
-10. `supabase/configuracoes.sql` (sempre por último; se rodar de novo o `schema.sql` ou o `gestao.sql`, rode este de novo depois)
+10. `supabase/chat-site.sql`
+11. `supabase/configuracoes.sql` (sempre por último; se rodar de novo o `schema.sql` ou o `gestao.sql`, rode este de novo depois)
 
 Todos podem ser rodados de novo sem perder dados. O `recursos.sql` também cria a pasta de fotos **galeria** no Storage e coloca 12 fotos de exemplo no portfólio. Troque essas fotos pelas reais (passo 7). O `loja.sql` cadastra os produtos de cabelo de exemplo (géis, pomadas, cera, pó, spray, óleo e balm) só se ainda não existirem com o mesmo nome; confira preços e quantidades em **Estoque**. O `clube.sql` cria 3 planos de exemplo (Clube Corte, Clube Corte + Barba e Clube Jogador Caro) só se ainda não houver nenhum plano; confira valores e serviços em **Painel → Clube → Planos**.
 
@@ -113,6 +116,7 @@ npx supabase functions deploy send-reminders  --no-verify-jwt
 npx supabase functions deploy whatsapp-bot    --no-verify-jwt
 npx supabase functions deploy queue-call
 npx supabase functions deploy club-billing
+npx supabase functions deploy site-chat
 ```
 
 `SEU-PROJETO` é o código que aparece na URL do projeto: `https://SEU-PROJETO.supabase.co`.
@@ -191,6 +195,18 @@ https://SEU-PROJETO.supabase.co/functions/v1/whatsapp-bot?key=SEU-WA_WEBHOOK_SEC
 Depois, no painel da barbearia, abra **WhatsApp**, ligue **Atendimento automático** e clique em **Salvar**. Use o simulador da mesma tela para testar antes de divulgar o número.
 
 **Com ou sem IA:** sem IA, o robô funciona com menu numerado e palavras-chave e entende datas como "amanhã", "sábado", "20/11" e "16h30". Com a chave `ANTHROPIC_API_KEY` e a opção **Usar IA** ligada, ele entende frases livres como "tem vaga sábado de manhã pra degradê?". A IA só interpreta a mensagem: quem confere a agenda e grava o horário é sempre o sistema.
+
+### Assistente do site (chat)
+
+No canto de baixo do site aparece o botão **Dúvidas?**. O assistente:
+
+- mostra preços, horários livres de verdade (entende "sábado de manhã", "amanhã às 10h", "com o Alex"), endereço, funcionamento, pagamento, clube, loja, fila e como entrar na conta;
+- agenda em poucos toques: o cliente escolhe um horário no chat e o agendamento abre já preenchido, na etapa "Seus dados";
+- leva para o WhatsApp da barbearia quando o cliente quer falar com uma pessoa.
+
+Ele funciona **sem IA e sem custo**, usando os mesmos dados do site. Para responder também as perguntas fora do roteiro, rode o `supabase/chat-site.sql`, publique a função `site-chat` e, em **Painel → WhatsApp**, ligue **Usar IA no chat do site** (usa a mesma `ANTHROPIC_API_KEY`). Escolha ali o **limite de perguntas por dia** para controlar o gasto. A IA só conversa: não agenda, não cancela e não vê dados de clientes.
+
+No painel, o botão **Ajuda** responde como fazer cada coisa ("como lanço uma despesa?", "dar folga para um barbeiro") e abre a aba certa. "Resumo de hoje" mostra os agendamentos do dia, o próximo cliente, a fila, o estoque baixo, os pedidos novos e os assinantes atrasados.
 
 **Sem marcações vazias:**
 - O lembrete pede confirmação (1 · Confirmo, 2 · Não poderei ir). Quem responde 2 libera a cadeira na hora.

@@ -194,7 +194,7 @@ const KEY = 'jc-demo-v8', AUTH = window.JC_PAGE === 'admin' ? 'jc-demo-auth-equi
       orders: [
         { id: uid(), code: 'PK7M2Q', client_name: 'Felipe Ribeiro', phone: '11988776655', items: [{ product_id: products[0].id, name: products[0].name, qty: 1, price: products[0].price }, { product_id: products[3].id, name: products[3].name, qty: 1, price: products[3].price }], total: products[0].price + products[3].price, pickup: 'balcao', notes: '', status: 'novo', created_at: new Date(Date.now() - 25 * 60000).toISOString(), updated_at: isoNow() },
       ],
-      bot_settings: [{ id: 1, enabled: true, ai_enabled: false, greeting: '', confirm_hours: 3 }],
+      bot_settings: [{ id: 1, enabled: true, ai_enabled: false, greeting: '', confirm_hours: 3, site_ai: false, site_ai_daily: 200 }],
       wa_sessions: [],
       wa_messages: [],
       settings: [{ id: 1, whatsapp: '11999990000', address: 'Rua dos Craques, 10 · Centro · São Paulo/SP', slot_interval: 30, hours, instagram: '', breaks: {}, min_advance_min: 10, max_days_ahead: 60, cancel_hours: 2, max_installments: 3, installment_min: 100, club_grace_days: 5 }],
@@ -208,6 +208,7 @@ const KEY = 'jc-demo-v8', AUTH = window.JC_PAGE === 'admin' ? 'jc-demo-auth-equi
   DB.notify_settings = DB.notify_settings || [{ id: 1, owner_email: '' }];
   ['gallery', 'queue', 'wa_sessions', 'wa_messages', 'orders', 'client_accounts'].forEach(t => DB[t] = DB[t] || []);
   DB.bot_settings = DB.bot_settings || [{ id: 1, enabled: true, ai_enabled: false, greeting: '', confirm_hours: 3 }];
+  if (!('site_ai' in DB.bot_settings[0])) Object.assign(DB.bot_settings[0], { site_ai: false, site_ai_daily: 200 });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
 
   // ---------- Clube de assinaturas (mesmas regras do supabase/clube.sql) ----------

@@ -5,7 +5,7 @@ Sistema da **Barbearia Jogador Caro**: site do cliente, painel da equipe, agenda
 ## O que tem
 - **Site do cliente** (`site/index.html`): serviços e preços, agendamento online com Pix ou cartão, loja com retirada na barbearia, portfólio, clube de assinaturas e área do cliente (login por código no e-mail).
 - **Painel da equipe** (`site/admin.html`): atendimento do dia, agenda, caixa, clientes, clube, estoque, financeiro, gráficos, folgas, serviços, equipe, WhatsApp, configurações e segurança.
-- **Banco e servidor** (`supabase/`): 10 arquivos SQL e as funções de reserva, pagamento (Mercado Pago), avisos, lembretes, robô do WhatsApp e cobrança do clube.
+- **Banco e servidor** (`supabase/`): 11 arquivos SQL e as funções de reserva, pagamento (Mercado Pago), avisos, lembretes, robô do WhatsApp, cobrança do clube e IA do chat do site.
 
 ## Ver funcionando sem configurar nada
 ```bash
