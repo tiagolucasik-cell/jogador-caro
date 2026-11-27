@@ -12,6 +12,9 @@ const KEY = 'jc-demo-v8', AUTH = window.JC_PAGE === 'admin' ? 'jc-demo-auth-equi
   // Senha do admin pode ser trocada no painel; volta ao padrão em "Recomeçar do zero"
   const PASSK = 'jc-demo-pass', MFAK = 'jc-demo-mfa', LASTK = 'jc-demo-last';
   const CREDS = { email: 'admin@jogadorcaro.com.br', password: 'jogador123' };
+  // E-mails extras de administrador na demonstração: ficam em site/demo-local.js (só no seu computador, fora do Git)
+  const ADMIN_EMAILS = [CREDS.email, ...(Array.isArray(window.JC_DEMO_ADMINS) ? window.JC_DEMO_ADMINS : []).map(e => String(e).trim().toLowerCase()).filter(Boolean)];
+  const isAdminEmail = em => ADMIN_EMAILS.includes(String(em || '').trim().toLowerCase());
   const curPass = () => { try { return localStorage.getItem(PASSK) || CREDS.password; } catch (e) { return CREDS.password; } };
   const mfaGet = () => { try { return JSON.parse(localStorage.getItem(MFAK)) || null; } catch (e) { return null; } };
   const pad = n => String(n).padStart(2, '0');
@@ -739,14 +742,15 @@ const KEY = 'jc-demo-v8', AUTH = window.JC_PAGE === 'admin' ? 'jc-demo-auth-equi
         await new Promise(r => setTimeout(r, 400));
         if (String(token) !== '123456') return { error: { message: 'Token has expired or is invalid' } };
         const em = String(email).trim().toLowerCase();
-        const u = { id: em === CREDS.email ? 'demo-admin' : 'cli-' + em.replace(/[^a-z0-9]/g, ''), email: em, role: em === CREDS.email ? 'admin' : 'client', created_at: isoNow() };
+        const u = { id: isAdminEmail(em) ? 'demo-admin' : 'cli-' + em.replace(/[^a-z0-9]/g, ''), email: em, role: isAdminEmail(em) ? 'admin' : 'client', created_at: isoNow() };
         localStorage.setItem(AUTH, JSON.stringify(u)); return { data: { user: u, session: { user: u } }, error: null };
       },
       signInWithPassword: async ({ email, password }) => {
         await new Promise(r => setTimeout(r, 350));
-        if (String(email).trim().toLowerCase() !== CREDS.email || password !== curPass()) return { error: { message: 'Invalid login credentials' } };
+        const em = String(email).trim().toLowerCase();
+        if (!isAdminEmail(em) || password !== curPass()) return { error: { message: 'Invalid login credentials' } };
         const last = localStorage.getItem(LASTK); localStorage.setItem(LASTK, isoNow());
-        const u = { id: 'demo-admin', email: CREDS.email, role: 'admin', aal: 'aal1', last_sign_in_at: last || isoNow() };
+        const u = { id: 'demo-admin', email: em, role: 'admin', aal: 'aal1', last_sign_in_at: last || isoNow() };
         localStorage.setItem(AUTH, JSON.stringify(u)); return { data: { user: u }, error: null };
       },
       signOut: async (o = {}) => { if (o.scope !== 'others') localStorage.removeItem(AUTH); return { error: null }; },
