@@ -235,7 +235,7 @@ const KB=[
   [['chat do site','assistente','ia no chat','inteligencia artificial'],'tab:whatsapp','Este assistente também aparece no site do cliente, com preços, horários livres e agendamento em poucos toques, mesmo sem IA. Em *WhatsApp*, a opção *Usar IA no chat do site* responde também as perguntas fora do roteiro, com limite de perguntas por dia.'],
   [['whatsapp','robo','lembrete','mensagem automatica','bot','simulador'],'tab:whatsapp','Em *WhatsApp* você liga o *Atendimento automático* e a IA opcional e testa tudo no *Simulador de conversa*. O lembrete enviado antes do horário pede a confirmação de presença.'],
   [['senha','seguranca','duas etapas','2fa','outros aparelhos','sair da conta'],'tab:seguranca','Em *Segurança* você troca a senha, ativa a *Verificação em duas etapas* e pode *Sair dos outros aparelhos*.'],
-  [['demonstra','recomecar','zerar','apagar teste'],null,'Na demonstração, o botão *Recomeçar do zero*, na faixa amarela do topo, apaga tudo o que foi testado e volta aos dados de exemplo.'],
+  [['demonstra','recomecar','zerar','apagar teste'],null,'Na demonstração, abra o atalho *ZERAR-DEMO.html* (ou o endereço com ?demo&zerar) para apagar tudo o que foi testado e voltar aos dados de exemplo.'],
 ];
 function summary(){
   if(typeof admUser==='undefined'||!admUser)return{t:'Entre no painel para eu mostrar o resumo de hoje.'};

@@ -39,8 +39,8 @@ const SITE_URL_REL='index.html'+DEMO_QS, ADMIN_URL_REL='admin.html'+DEMO_QS;
 const DEMO=!!window.JC_DEMO;
 const READY=DEMO||!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&!/SEU-PROJETO|COLE-AQUI/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY)&&window.supabase);
 const sb=DEMO?window.JC_DEMO.client:READY?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{storageKey:ADMIN_PAGE?'jc-equipe-sessao':'jc-cliente-sessao'}}):null;
-if(DEMO){const b=$('#setup-bar');b.hidden=false;b.innerHTML='Modo demonstração: dados de exemplo salvos só neste navegador. O Pix é simulado e “cai” sozinho em 12 segundos. '+(ADMIN_PAGE?'O login da equipe aparece na tela de entrada. <a href="'+SITE_URL_REL+'" style="color:inherit;font-weight:700">Ver o site do cliente</a>':'Painel da equipe: <a href="'+ADMIN_URL_REL+'" style="color:inherit;font-weight:700">admin.html?demo</a>.')+' <button type="button" data-act="demo-reset" style="margin-left:8px;background:#fff;color:#1F2937;border:0;border-radius:4px;padding:3px 10px;cursor:pointer">Recomeçar do zero</button>'}
-else if(!READY)$('#setup-bar').hidden=false;
+// Sem faixa no topo. Para recomeçar a demonstração do zero, abra o endereço com ?demo&zerar
+if(DEMO&&new URLSearchParams(location.search).has('zerar')){window.JC_DEMO.reset();location.replace(location.pathname+'?demo')}
 
 async function callFn(name,body,token){
   if(DEMO)return window.JC_DEMO.fn(name,body);
@@ -3055,7 +3055,8 @@ document.addEventListener('click',e=>{
     case'blk-del':{const k=ADM.blocks.find(x=>x.id===id);confirmBox('Remover bloqueio?',`${k.reason||'Bloqueio'} · esse horário volta a aparecer no agendamento online.`,'Remover',async()=>{const{error}=await sb.from('blocks').delete().eq('id',id);if(error)return toast(error.message);await refreshAll();toast('Bloqueio removido')});break}
   }
 });
-const onScroll=()=>$('#hdr').classList.toggle('scrolled',window.scrollY>8);window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+// O painel (admin.html) não tem o cabeçalho do site: sem esta checagem, o erro aqui parava o resto do código
+const onScroll=()=>{const h=$('#hdr');if(h)h.classList.toggle('scrolled',window.scrollY>8)};window.addEventListener('scroll',onScroll,{passive:true});onScroll();
 if($('#menu-btn'))$('#menu-btn').addEventListener('click',()=>{const n=$('#nav');n.classList.toggle('open');$('#menu-btn').setAttribute('aria-expanded',n.classList.contains('open'))});
 $$('#nav a').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.remove('open')));
 

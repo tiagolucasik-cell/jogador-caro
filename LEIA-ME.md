@@ -37,7 +37,7 @@ Depois abra `http://localhost:8765/site/index.html?demo` no navegador.
 - Tudo roda no navegador, com dados de exemplo.
 - O painel fica em outro endereço: `http://localhost:8765/site/admin.html?demo`. O site do cliente não mostra mais o acesso da equipe.
 - Login da demonstração: e-mail `admin@jogadorcaro.com.br` e senha `jogador123`. A própria tela de login mostra esses dados e tem um botão **Preencher**.
-- O botão **Recomeçar do zero**, na faixa amarela, apaga o que você testou.
+- Para apagar o que você testou e voltar aos dados de exemplo, abra o endereço com `?demo&zerar` (ex.: `site/index.html?demo&zerar`).
 - A tela da fila que o cliente vê ao escanear o QR Code da entrada fica em `http://localhost:8765/site/index.html?demo&fila`.
 - No painel, em **WhatsApp**, há um simulador de conversa: escreva como se fosse um cliente e veja o robô responder e agendar.
 

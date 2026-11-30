@@ -79,7 +79,7 @@ Não precisa configurar nada: tudo roda dentro do navegador, com dados de exempl
 2. No navegador, abra: `http://localhost:8765/site/index.html?demo`
 3. Para entrar como administrador, abra `http://localhost:8765/site/admin.html?demo`. Login da demonstração: e-mail `admin@jogadorcaro.com.br` e senha `jogador123`.
 
-Na demonstração, os dados ficam só no seu navegador e o pagamento é simulado. O botão **Recomeçar do zero**, na faixa amarela, apaga o que você testou.
+Na demonstração, os dados ficam só no seu navegador e o pagamento é simulado. Para apagar o que você testou, abra o endereço com `?demo&zerar`.
 
 ## Avisos automáticos: falta escolher o WhatsApp
 

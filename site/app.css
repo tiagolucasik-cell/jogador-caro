@@ -1,10 +1,10 @@
 /* Barbearia Jogador Caro · estilos do site do cliente e do painel (compartilhados) */
 /* Layout: faixas alternadas branco/cinza como um escudo de clube; cardápio de serviços em formato de "tabela de preços" de barbearia; admin com barra lateral preta. Visual único (claro + faixas pretas), escolhido de propósito. */
 :root{
-  --ink:#1F2937; --ink-2:#374151; --ink-3:#4B5563; --ink-line:#4B5563;
-  --paper:#FFFFFF; --paper-2:#F3F4F6; --line:#E5E7EB;
-  --gold:#374151; --gold-hi:#4B5563; --gold-deep:#1F2937; --gold-soft:#F3F4F6;
-  --text:#111827; --muted:#6B7280; --muted-d:#9CA3AF;
+  --ink:#111827; --ink-2:#1F2937; --ink-3:#374151; --ink-line:#4B5563;
+  --paper:#FFFFFF; --paper-2:#E5E7EB; --line:#D1D5DB;
+  --gold:#1F2937; --gold-hi:#374151; --gold-deep:#111827; --gold-soft:#E5E7EB;
+  --text:#0B1220; --muted:#4B5563; --muted-d:#6B7280;
   --ok:#15803D; --ok-bg:#DCFCE7; --warn:#B45309; --warn-bg:#FEF3C7; --bad:#B91C1C; --bad-bg:#FEE2E2;
   --f-display:"Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
   --f-body:"Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -47,10 +47,10 @@ button,input,select,textarea{font:inherit;color:inherit}
    separadas por um filete dourado esmaecido, com o mesmo ritmo vertical.
    ===================================================================== */
 body:not(.is-admin){
-  --bg:#FFFFFF; --bg-2:#F3F4F6; --surface:#FFFFFF; --surface-2:#F9FAFB;
-  --paper:#FFFFFF; --paper-2:#F3F4F6; --line:#E5E7EB; --line-gold:#D1D5DB;
-  --text:#111827; --muted:#4B5563; --muted-d:#6B7280;
-  --gold-soft:#F3F4F6; --gold-deep:#1F2937;
+  --bg:#FFFFFF; --bg-2:#E5E7EB; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --paper:#FFFFFF; --paper-2:#E5E7EB; --line:#D1D5DB; --line-gold:#9CA3AF;
+  --text:#0B1220; --muted:#374151; --muted-d:#4B5563;
+  --gold-soft:#E5E7EB; --gold-deep:#111827;
   --ok:#15803D; --ok-bg:#DCFCE7; --warn:#B45309; --warn-bg:#FEF3C7; --bad:#B91C1C; --bad-bg:#FEE2E2;
   --sec-pad:clamp(72px,9vw,120px);
   color-scheme:light;background:var(--bg);color:var(--text);
@@ -100,7 +100,7 @@ body:not(.is-admin) .btn-ghost:hover{color:var(--gold);border-color:var(--gold)}
 .hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:48px;align-items:center;padding-block:clamp(64px,9vw,112px) clamp(48px,6vw,72px)}
 .hero h1{font-size:clamp(58px,9.5vw,128px);font-weight:900;text-transform:uppercase;line-height:.86;margin-top:22px;letter-spacing:.005em}
 .hero h1 em{font-style:normal;color:var(--gold);display:inline-block}
-.hero .lead{max-width:34em;margin-top:26px;font-size:clamp(17px,1.6vw,19px);color:#4B5563;line-height:1.6}
+.hero .lead{max-width:34em;margin-top:26px;font-size:clamp(17px,1.6vw,19px);color:#374151;line-height:1.6}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .hero-crest{justify-self:center;width:min(320px,100%);position:relative}
 .hero-crest::before{content:"";position:absolute;inset:8% 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(107,114,128,.22),transparent);filter:blur(10px)}
@@ -474,7 +474,6 @@ img{max-width:100%}
 .loading::before{content:"";display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:10px;vertical-align:-2px;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #card-brick{min-height:220px}
-.setup-bar{background:var(--gold);color:#fff;font-weight:600;text-align:center;padding:10px 16px;font-size:14px}
 .qr img{width:200px;height:200px;display:block}
 .status-big{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--ink-line);border-radius:8px}
 .timer{font-family:var(--f-display);font-variant-numeric:tabular-nums;color:var(--gold);font-size:20px;margin-left:auto;white-space:nowrap}
@@ -649,7 +648,6 @@ h1,h2,h3{font-weight:600;letter-spacing:0}
   #print-area .no-print{display:none!important}
   #print-area .tbl-wrap{border:0;overflow:visible}
   #print-area table.tbl{min-width:0}
-  .setup-bar{display:none}
 }
 /* ================= Loja ================= */
 .shop-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:-8px 0 26px}
@@ -1079,14 +1077,14 @@ body:not(.is-admin) .hdr .menu-btn{color:#FFFFFF;border-color:rgba(255,255,255,.
 }
 
 /* ================= Assistente (chat.js) ================= */
-.cb-fab{position:fixed;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:61;display:inline-flex;align-items:center;gap:9px;padding:12px 18px 12px 15px;border-radius:999px;border:1px solid #374151;background:#1F2937;color:#F9FAFB;font-family:var(--f-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:14px;cursor:pointer;box-shadow:0 14px 32px -12px rgba(17,24,39,.6);transition:transform .2s}
+.cb-fab{position:fixed;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:61;display:inline-flex;align-items:center;gap:9px;padding:12px 18px 12px 15px;border-radius:999px;border:1px solid #374151;background:#111827;color:#F9FAFB;font-family:var(--f-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:14px;cursor:pointer;box-shadow:0 14px 32px -12px rgba(17,24,39,.6);transition:transform .2s}
 .cb-fab:hover{transform:translateY(-2px)}
 .cb-fab svg{width:20px;height:20px}
 body.is-admin .cb-fab{left:auto;right:max(18px,env(safe-area-inset-right,0px))}
 .cb-panel{position:fixed;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:95;width:min(390px,calc(100vw - 32px));height:min(600px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;color:#111827;border:1px solid #E5E7EB;border-radius:14px;box-shadow:0 24px 60px -18px rgba(17,24,39,.45);overflow:hidden}
 .cb-panel[hidden]{display:none}
 body.is-admin .cb-panel{left:auto;right:max(18px,env(safe-area-inset-right,0px))}
-.cb-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:#1F2937;color:#F9FAFB}
+.cb-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:#111827;color:#F9FAFB}
 .cb-head b{display:block;font-size:15px;line-height:1.2}
 .cb-head small{display:block;font-size:12px;opacity:.75}
 .cb-head div{flex:1;min-width:0}
@@ -1132,3 +1130,10 @@ body.is-admin .cb-panel{left:auto;right:max(18px,env(safe-area-inset-right,0px))
 .remember{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
 .remember input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:#1F2937}
 .remember small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ================= Tom mais escuro (28/11): cinzas mais fortes no tema claro ================= */
+.btn-gold{box-shadow:0 10px 30px -12px rgba(17,24,39,.55)}
+body:not(.is-admin) .btn-dark{border-color:#6B7280}
+.cb-msg.me,.cb-acts button.main,.cb-send{background:#111827;border-color:#111827}
+.cb-log{background:#F3F4F6}
+.cb-chips button{background:#E5E7EB;border-color:#D1D5DB;color:#1F2937}
