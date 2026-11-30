@@ -614,7 +614,7 @@ async function renderPublic(){
       <div><h3>${esc(b.name)}</h3><p style="margin-top:8px">${esc(b.role)}</p></div>
       <button class="btn btn-line btn-sm" data-act="book-barber" data-id="${b.id}">Agendar com ${esc(b.name.split(' ')[0])}</button>
     </article>`).join('');
-  renderShop();renderGallery();renderTicker();renderClub();
+  renderShop();renderGallery();renderTicker();renderClub();renderVideo();
   liveStatus();renderQuick();
   $('#c-address').textContent=SETTINGS.address;
   $('#c-phone').textContent=maskPhone(SETTINGS.whatsapp);
@@ -2607,8 +2607,13 @@ function blkForm(){
 
 /* ---------- Link e QR Code (divulgação) ---------- */
 let qrBarber='';
-function siteBase(){const u=CFG.SITE_URL&&!/SEU-SITE|COLE-AQUI/.test(CFG.SITE_URL)?CFG.SITE_URL:location.origin+location.pathname;return u.replace(/(index|admin)\.html$/,'')}
-function linkFor(params){const p=[...(DEMO?['demo']:[]),...params];return siteBase()+(p.length?'?'+p.join('&'):'')}
+const HAS_SITE_URL=()=>!!(CFG.SITE_URL&&!/SEU-SITE|COLE-AQUI/.test(CFG.SITE_URL));
+// Endereço da pasta do site. Aberto como arquivo (file://), location.origin vale "null": por isso usa o href.
+function siteBase(){if(HAS_SITE_URL()){const u=String(CFG.SITE_URL).trim().replace(/(index|admin)\.html$/,'');return /\/$/.test(u)?u:u+'/'}return location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')}
+// Como arquivo, a pasta não abre o site sozinha: precisa do index.html no fim
+function linkFor(params){const p=[...(DEMO?['demo']:[]),...params];return siteBase()+(!HAS_SITE_URL()&&location.protocol==='file:'?'index.html':'')+(p.length?'?'+p.join('&'):'')}
+// O celular só abre o link se ele não apontar para "este computador"
+const QR_LOCAL=()=>!HAS_SITE_URL()&&(location.protocol==='file:'||/^(localhost|127\.|\[::1\]|$)/.test(location.hostname));
 const bookUrl=b=>linkFor(b?[`barbeiro=${encodeURIComponent(b)}`]:[])+'#agendar';
 const filaUrl=()=>linkFor(['fila']);
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
@@ -2634,7 +2639,10 @@ async function drawQR(canvas,url,title,lines){
 function divulgacaoHTML(){
   const bars=ADM.barbers.filter(b=>b.active),bu=bookUrl(qrBarber);
   const urlBox=(id,u)=>`<div class="fld"><label for="${id}">Endereço</label><div class="code-box"><input class="inp" id="${id}" readonly value="${esc(u)}"><button class="btn btn-dark btn-sm" data-act="copy-link" data-for="${id}">Copiar</button><a class="btn btn-line btn-sm" href="${esc(u)}" target="_blank" rel="noopener">Abrir</a></div></div>`;
-  return `${!CFG.SITE_URL||/SEU-SITE/.test(CFG.SITE_URL||'')?`<div class="notice"><span>Os links usam o endereço desta página. Depois de publicar o site no seu domínio, preencha <b>SITE_URL</b> no arquivo config.js para os QR Codes apontarem para ele.</span></div>`:''}
+  const qrNote=HAS_SITE_URL()?'':QR_LOCAL()
+    ?`<div class="notice"><span><b>Estes QR Codes ainda não abrem no celular:</b> o endereço aponta para este computador. Para testar no celular, feche esta janela e abra o painel pelo atalho <b>SERVIDOR-CELULAR.bat</b>, com o celular no mesmo Wi-Fi. Depois de publicar o site, preencha <b>SITE_URL</b> no config.js e os QR Codes passam a apontar para o seu endereço.</span></div>`
+    :`<div class="notice"><span><b>Teste no celular:</b> o QR Code abre o site com o celular no mesmo Wi-Fi deste computador, enquanto a janela do servidor estiver aberta.${DEMO?' Na demonstração, o celular tem os próprios dados de exemplo: quem entra na fila ou agenda pelo celular não aparece neste painel. Isso passa a funcionar quando o sistema estiver no ar.':''} Depois de publicar o site, preencha <b>SITE_URL</b> no config.js.</span></div>`;
+  return `${qrNote}
   <div class="qr-cards">
     <div class="card stack"><div class="card-h" style="margin:0"><h3>Link de agendamento</h3></div>
       <p style="color:var(--muted);font-size:14px;margin-top:-6px">Para Instagram, Google, cartão de visita e mensagens. Abre direto no agendamento.</p>
@@ -2688,9 +2696,112 @@ async function uploadPhoto(file){
   if(error)throw new Error('Envio da foto falhou: '+error.message);
   return sb.storage.from('galeria').getPublicUrl(path).data.publicUrl;
 }
+/* ---------- Vídeo do site (seção "Conheça a barbearia") ---------- */
+// Aceita link do YouTube ou de um arquivo de vídeo. Na demonstração, o arquivo enviado fica no navegador (IndexedDB).
+const VIDEO_DEMO='demo:arquivo';
+function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);return m?m[1]:null}
+function demoIdb(mode,fn){return new Promise((res,rej)=>{const r=indexedDB.open('jc-demo',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const tx=r.result.transaction('files',mode),q=fn(tx.objectStore('files'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)}})}
+const demoVideoPut=f=>demoIdb('readwrite',st=>st.put(f,'video'));
+const demoVideoGet=()=>demoIdb('readonly',st=>st.get('video'));
+const PLAY_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+function videoHTML(u,title){
+  const id=ytId(u);
+  if(id)return `<button type="button" class="video-yt" data-act="video-play" data-id="${id}" aria-label="Assistir ao vídeo${title?': '+esc(title):''}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="video-play">${PLAY_ICO}</span></button>`;
+  return `<video controls preload="metadata" playsinline ${u===VIDEO_DEMO?'data-demo="1"':`src="${esc(u)}"`}>Seu navegador não conseguiu tocar este vídeo.</video>`;
+}
+// Liga o arquivo guardado na demonstração aos <video data-demo> da tela
+async function videoAttach(root){
+  const v=root&&root.querySelector('video[data-demo]');if(!v)return true;
+  try{const b=await demoVideoGet();if(!b)return false;v.src=URL.createObjectURL(b);return true}catch(e){return false}
+}
+function renderVideo(){
+  const sec=$('#video');if(!sec)return;
+  const u=String(SETTINGS.video_url||'').trim();sec.hidden=!u;if(!u)return;
+  $('#video-title').textContent=SETTINGS.video_title||'Conheça a barbearia';
+  const tx=$('#video-text');tx.textContent=SETTINGS.video_text||'';tx.hidden=!SETTINGS.video_text;
+  const box=$('#video-box');box.innerHTML=videoHTML(u,SETTINGS.video_title);
+  videoAttach(box).then(ok=>{if(!ok)sec.hidden=true});
+}
+function videoPlay(el){
+  const id=el.dataset.id;
+  // Aberto como arquivo (file://), o YouTube não toca dentro da página: abre no YouTube
+  if(location.protocol==='file:'){window.open('https://www.youtube.com/watch?v='+id,'_blank','noopener');return}
+  const f=document.createElement('iframe');
+  f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;f.title='Vídeo da barbearia';
+  f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
+  el.replaceWith(f);
+}
+const VIDEO_MAX_MB=50;
+function videoCardHTML(){
+  const S=ADM.settings||{};
+  if(!('video_url' in S))return `<div class="card stack" style="margin-bottom:18px"><div class="card-h" style="margin:0"><h3>Vídeo do site</h3></div><p style="color:var(--muted);font-size:14px">Para colocar um vídeo no site, rode de novo o arquivo <b>supabase/configuracoes.sql</b> no Supabase.</p></div>`;
+  const u=String(S.video_url||''),has=!!u;
+  return `<form class="card stack vid-card" id="vid-form" novalidate style="margin-bottom:18px">
+    <div class="card-h" style="margin:0"><h3>Vídeo do site</h3>${has?'<span class="pill ok">No site</span>':'<span class="pill neutral">Sem vídeo</span>'}</div>
+    <p style="color:var(--muted);font-size:14px;margin-top:-6px">Aparece no site na seção “Conheça a barbearia”, depois de “Como funciona”. Cole um link do YouTube ou envie um arquivo de vídeo.</p>
+    <div class="vid-grid">
+      <div class="stack">
+        <div class="fld"><label for="vd-url">Link do YouTube</label><input class="inp" id="vd-url" inputmode="url" autocomplete="off" value="${esc(u===VIDEO_DEMO?'':u)}" placeholder="${u===VIDEO_DEMO?'Arquivo enviado (cole um link para trocar)':'https://www.youtube.com/watch?v=…'}"></div>
+        <label class="drop" id="vd-drop" style="padding:14px"><input type="file" id="vd-file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden><b style="color:var(--text)">Ou envie um arquivo de vídeo</b><br><small>MP4, WebM ou MOV, até ${VIDEO_MAX_MB} MB. Vídeos curtos (até 1 minuto) carregam mais rápido.</small></label>
+        <p id="vd-status" role="status" style="color:var(--muted);font-size:13px;margin:0"></p>
+        <div class="fld"><label for="vd-title">Título</label><input class="inp" id="vd-title" maxlength="60" value="${esc(S.video_title||'')}" placeholder="Conheça a barbearia"></div>
+        <div class="fld"><label for="vd-text">Texto ao lado do título (opcional)</label><input class="inp" id="vd-text" maxlength="160" value="${esc(S.video_text||'')}" placeholder="Ex.: Um tour rápido pela cadeira, pelo ambiente e pela nossa equipe."></div>
+        <div class="err-msg" id="vd-err" style="color:var(--bad)"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${has?'<button type="button" class="btn btn-line" data-act="vid-remove">Tirar do site</button>':''}<button class="btn btn-dark" type="submit">Salvar vídeo</button></div>
+      </div>
+      <div class="vid-prev"><div class="video-box" id="vd-prev">${has?videoHTML(u,S.video_title):`<div class="video-empty">A prévia do vídeo aparece aqui</div>`}</div></div>
+    </div>
+  </form>`;
+}
+async function videoSave(patch){
+  const{error}=await sb.from('settings').update(patch).eq('id',1);
+  if(error)throw new Error(/video_/.test(error.message)?'Rode de novo o arquivo supabase/configuracoes.sql no Supabase.':error.message);
+  await refreshAll();
+}
+function bindVideo(){
+  const f=$('#vid-form');if(!f)return;
+  videoAttach($('#vd-prev')).then(ok=>{if(!ok)$('#vd-prev').innerHTML='<div class="video-empty">O arquivo da demonstração não está mais neste navegador. Envie de novo.</div>'});
+  const fields=()=>({video_title:$('#vd-title').value.trim().slice(0,60),video_text:$('#vd-text').value.trim().slice(0,160)});
+  onSubmit(f,async()=>{
+    const err=$('#vd-err');err.textContent='';
+    let u=$('#vd-url').value.trim();const cur=String(ADM.settings.video_url||'');
+    if(!u&&cur===VIDEO_DEMO)u=VIDEO_DEMO;
+    if(!u)return err.textContent='Cole um link do YouTube ou envie um arquivo de vídeo.';
+    if(u!==VIDEO_DEMO&&!ytId(u)){
+      if(!/^https:\/\/\S+$/i.test(u))return err.textContent='Cole o link completo do YouTube, começando com https://';
+      if(!/\.(mp4|webm|mov)(\?|#|$)/i.test(u)&&!/supabase\.co\/storage\//.test(u))return err.textContent='Esse link não é do YouTube nem de um arquivo de vídeo (.mp4). Confira o endereço.';
+    }
+    await videoSave({video_url:u,...fields()});toast('Vídeo salvo. Ele já aparece no site.');
+  });
+  const inp=$('#vd-file'),drop=$('#vd-drop'),st=$('#vd-status');
+  const send=async file=>{
+    if(!file||drop.dataset.busy)return;
+    if(!/^video\//.test(file.type)&&!/\.(mp4|webm|mov)$/i.test(file.name))return toast('Escolha um arquivo de vídeo (MP4, WebM ou MOV).');
+    if(file.size>VIDEO_MAX_MB*1048576)return toast(`O vídeo tem ${Math.round(file.size/1048576)} MB. O limite é ${VIDEO_MAX_MB} MB: corte ou comprima o vídeo e tente de novo.`);
+    drop.dataset.busy='1';st.textContent=`Enviando ${file.name}…`;
+    try{
+      let url;
+      if(DEMO){await demoVideoPut(file);url=VIDEO_DEMO}
+      else{
+        const ext=(file.name.match(/\.(mp4|webm|mov)$/i)||['','mp4'])[1].toLowerCase();
+        const path=`videos/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+        const{error}=await sb.storage.from('galeria').upload(path,file,{contentType:file.type||'video/mp4',upsert:false});
+        if(error)throw new Error('Envio do vídeo falhou: '+error.message);
+        url=sb.storage.from('galeria').getPublicUrl(path).data.publicUrl;
+      }
+      await videoSave({video_url:url,...fields()});toast('Vídeo enviado. Ele já aparece no site.');
+    }catch(e){st.textContent='';toast(e.message||String(e))}
+    finally{delete drop.dataset.busy}
+  };
+  inp.onchange=()=>send(inp.files[0]);
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');send(e.dataTransfer.files[0])});
+}
 function portfolioHTML(){
   const sample=ADM.gallery.some(g=>/images\.unsplash\.com/.test(g.image_url));
-  return `${sample?'<div class="notice"><span><b>Fotos de exemplo.</b> Envie as fotos reais dos cortes feitos na barbearia e exclua as de exemplo.</span></div>':''}
+  return `${videoCardHTML()}${sample?'<div class="notice"><span><b>Fotos de exemplo.</b> Envie as fotos reais dos cortes feitos na barbearia e exclua as de exemplo.</span></div>':''}
   <label class="drop" id="gal-drop"><input type="file" id="gal-file" accept="image/*" multiple hidden><b style="color:var(--text)">Enviar fotos</b><br>Clique para escolher ou arraste as fotos para cá. Elas são reduzidas automaticamente para carregar rápido no site.</label>
   <p id="gal-status" style="color:var(--muted);font-size:14px;margin:10px 0" role="status"></p>
   <div class="gal-adm">${ADM.gallery.map(g=>`<div class="it ${g.active?'':'off'}"><img src="${esc(g.image_url)}" alt="${esc(g.title)}" loading="lazy">
@@ -2698,6 +2809,7 @@ function portfolioHTML(){
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="switch ${g.active?'on':''}" data-act="gal-toggle" data-id="${g.id}" aria-label="${g.active?'Ocultar do site':'Mostrar no site'}" aria-pressed="${g.active}"></button><button class="btn btn-line btn-sm" data-act="gal-edit" data-id="${g.id}">Editar</button><button class="btn btn-line btn-sm" data-act="gal-del" data-id="${g.id}">Excluir</button></div></div></div>`).join('')||'<p style="color:var(--muted)">Nenhuma foto ainda.</p>'}</div>`;
 }
 function bindPortfolio(){
+  bindVideo();
   const inp=$('#gal-file'),drop=$('#gal-drop');
   const go=async files=>{
     if(drop.dataset.busy)return;drop.dataset.busy='1';
@@ -2862,7 +2974,8 @@ async function renderFila(msg){
 }
 
 async function refreshAll(){
-  try{await loadPublic();for(const k in BUSY)delete BUSY[k];renderPublic();if(!bk.result)renderWizard()}catch(e){}
+  // No painel não existe a página do cliente: só recarrega os dados (redesenhar o site dava erro)
+  try{await loadPublic();for(const k in BUSY)delete BUSY[k];if(!ADMIN_PAGE){await renderPublic();if(!bk.result)renderWizard()}}catch(e){console.error(e)}
   if(admUser){await admLoad();renderAdmin()}
 }
 
@@ -2921,6 +3034,8 @@ document.addEventListener('click',e=>{
     case'qr-print':qrPrint(el.dataset.c);break;
     /* Portfólio */
     case'gal-add':$('#gal-file')?.click();break;
+    case'video-play':videoPlay(el);break;
+    case'vid-remove':confirmBox('Tirar o vídeo do site?','A seção “Conheça a barbearia” deixa de aparecer. Você pode colocar outro vídeo quando quiser.','Tirar do site',()=>once('vid-del',async()=>{try{await videoSave({video_url:''});toast('Vídeo retirado do site')}catch(e){toast(e.message)}}));break;
     case'gal-toggle':{const g=ADM.gallery.find(x=>x.id===id);once('gt-'+id,async()=>{const{error}=await sb.from('gallery').update({active:!g.active}).eq('id',id);if(error)return toast(error.message);await refreshAll()});break}
     case'gal-edit':galForm(ADM.gallery.find(x=>x.id===id));break;
     case'gal-del':{const g=ADM.gallery.find(x=>x.id===id);confirmBox('Excluir foto?',g.title||'Esta foto sai do site.','Excluir',()=>once('gd-'+id,async()=>{const{error}=await sb.from('gallery').delete().eq('id',id);if(error)return toast(error.message);const m=!DEMO&&String(g.image_url).match(/\/storage\/v1\/object\/public\/galeria\/(.+)$/);if(m)await sb.storage.from('galeria').remove([decodeURIComponent(m[1])]);await refreshAll();toast('Foto excluída')}));break}

@@ -196,6 +196,12 @@ Depois, no painel da barbearia, abra **WhatsApp**, ligue **Atendimento automáti
 
 **Com ou sem IA:** sem IA, o robô funciona com menu numerado e palavras-chave e entende datas como "amanhã", "sábado", "20/11" e "16h30". Com a chave `ANTHROPIC_API_KEY` e a opção **Usar IA** ligada, ele entende frases livres como "tem vaga sábado de manhã pra degradê?". A IA só interpreta a mensagem: quem confere a agenda e grava o horário é sempre o sistema.
 
+### Vídeo do site
+
+Em **Painel → Portfólio → Vídeo do site**, cole um link do YouTube ou envie um arquivo de vídeo (MP4, WebM ou MOV, até 50 MB) e clique em **Salvar vídeo**. O site passa a mostrar a seção **Conheça a barbearia**, depois de "Como funciona". Para esconder a seção, use **Tirar do site**. Se o quadro pedir, rode de novo o `supabase/configuracoes.sql` (ele cria os campos do vídeo).
+
+O limite de 50 MB é o padrão do plano grátis do Supabase. Vídeos curtos, de até 1 minuto, carregam mais rápido no celular. Para vídeos longos, prefira o YouTube.
+
 ### Assistente do site (chat)
 
 No canto de baixo do site aparece o botão **Dúvidas?**. O assistente:

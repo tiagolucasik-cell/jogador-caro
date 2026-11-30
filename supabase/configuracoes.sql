@@ -9,6 +9,8 @@
 --   * parcelamento no cartão (máximo de parcelas e valor mínimo)
 --   * carência do clube (coluna criada no clube.sql)
 -- Painel → Configurações → "Barbearia e administrador": Instagram da barbearia.
+-- Painel → Portfólio → "Vídeo do site": vídeo da seção "Conheça a barbearia" (link do YouTube ou arquivo
+--   enviado para a pasta "galeria" do Storage, em videos/).
 
 alter table public.settings add column if not exists instagram text not null default '';
 alter table public.settings add column if not exists breaks jsonb not null default '{}';      -- {"1":["12:00","13:00"], ...}
@@ -17,6 +19,9 @@ alter table public.settings add column if not exists max_days_ahead int not null
 alter table public.settings add column if not exists cancel_hours int not null default 2 check (cancel_hours between 0 and 168);
 alter table public.settings add column if not exists max_installments int not null default 3 check (max_installments between 1 and 12);
 alter table public.settings add column if not exists installment_min numeric(10,2) not null default 100 check (installment_min >= 0);
+alter table public.settings add column if not exists video_url text not null default '';
+alter table public.settings add column if not exists video_title text not null default '';
+alter table public.settings add column if not exists video_text text not null default '';
 alter table public.settings add column if not exists club_grace_days int not null default 5 check (club_grace_days between 0 and 30);
 
 -- Horários ocupados: agendamentos + bloqueios (gestao.sql) + pausa de almoço do dia

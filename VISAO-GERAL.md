@@ -55,6 +55,7 @@ Sistema com servidor, usando Supabase (banco e funções) e Mercado Pago (pagame
   - O agendamento já começa no primeiro dia com vaga e tem o botão "Ver o próximo dia com vaga".
   - No celular, depois de escolher o horário, a tela rola até o botão Continuar.
   - Opção "Lembrar meus dados neste aparelho".
+- **Vídeo do site** (desde 30/11/2026): seção “Conheça a barbearia” no site, logo depois de “Como funciona”, que só aparece quando há vídeo. Em **Painel → Portfólio → Vídeo do site**, cole um link do YouTube ou envie um arquivo (MP4, WebM ou MOV, até 50 MB, guardado na pasta `galeria` do Storage), com título e texto. O vídeo do YouTube só carrega quando o cliente toca no play, para não pesar o site. As colunas ficam no `configuracoes.sql`.
 - **Pendente**: criar o projeto no Supabase, rodar os 11 arquivos SQL e ajustar o login por código no Supabase (passo 2 do LEIA-ME), preencher `site/config.js` (incluindo `SITE_URL`), cadastrar os segredos (Mercado Pago, Resend e WhatsApp), configurar o webhook do WhatsApp, trocar os valores de exemplo pelos reais e as fotos de exemplo pelas dos cortes do Alex. O passo a passo está no LEIA-ME.md.
 
 ### 2. `jogador-caro` (site institucional em React + Vite)

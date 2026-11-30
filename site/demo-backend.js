@@ -210,6 +210,7 @@ const KEY = 'jc-demo-v8', AUTH = window.JC_PAGE === 'admin' ? 'jc-demo-auth-equi
   DB.barber_contacts = DB.barber_contacts || [];
   DB.notify_settings = DB.notify_settings || [{ id: 1, owner_email: '' }];
   ['gallery', 'queue', 'wa_sessions', 'wa_messages', 'orders', 'client_accounts'].forEach(t => DB[t] = DB[t] || []);
+  if (DB.settings && DB.settings[0] && !('video_url' in DB.settings[0])) Object.assign(DB.settings[0], { video_url: '', video_title: '', video_text: '' });
   DB.bot_settings = DB.bot_settings || [{ id: 1, enabled: true, ai_enabled: false, greeting: '', confirm_hours: 3 }];
   if (!('site_ai' in DB.bot_settings[0])) Object.assign(DB.bot_settings[0], { site_ai: false, site_ai_daily: 200 });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };

@@ -1137,3 +1137,20 @@ body:not(.is-admin) .btn-dark{border-color:#6B7280}
 .cb-msg.me,.cb-acts button.main,.cb-send{background:#111827;border-color:#111827}
 .cb-log{background:#F3F4F6}
 .cb-chips button{background:#E5E7EB;border-color:#D1D5DB;color:#1F2937}
+
+/* ================= Vídeo do site (seção "Conheça a barbearia") ================= */
+.video-box{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0B1220;box-shadow:0 24px 60px -24px rgba(17,24,39,.55)}
+.video-box video,.video-box iframe,.video-yt{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#0B1220;object-fit:contain}
+.video-yt{padding:0;cursor:pointer}
+.video-yt img{width:100%;height:100%;object-fit:cover;display:block;opacity:.88;transition:opacity .2s}
+.video-yt:hover img{opacity:1}
+.video-play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(17,24,39,.88);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .2s}
+.video-play svg{width:38px;height:38px;margin-left:5px}
+.video-yt:hover .video-play,.video-yt:focus-visible .video-play{transform:scale(1.08)}
+.video-empty{position:absolute;inset:0;display:grid;place-items:center;color:#9CA3AF;font-size:14px;padding:16px;text-align:center}
+#video .video-box{max-width:960px;margin:0 auto}
+.vid-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.vid-prev .video-box{box-shadow:none}
+.drop.over{border-color:var(--ink);background:var(--paper-2)}
+@media (max-width:900px){.vid-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.video-play{width:64px;height:64px;margin:-32px 0 0 -32px}.video-play svg{width:30px;height:30px}}
